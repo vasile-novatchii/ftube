@@ -3,7 +3,7 @@
 Download and convert media on macOS, Windows, Linux and Android.
 A Flutter port of [`ftube.sh`](https://github.com/vasile-novatchii/Linux-Features/blob/master/ftube.sh).
 
-> Status: v0.6.0: Ftube tells you when a new version is out (a Home banner, a Settings check and an Android notification, with the release notes), Settings > App version opens the changelog, and Settings > Supported formats lists what Ftube downloads. See [docs/spec.md](docs/spec.md), [docs/spec-v0.2.md](docs/spec-v0.2.md), [docs/spec-v0.3.md](docs/spec-v0.3.md), [docs/spec-v0.4.md](docs/spec-v0.4.md), [docs/spec-v0.4-share.md](docs/spec-v0.4-share.md), [docs/spec-v0.5.md](docs/spec-v0.5.md) and [docs/spec-v0.6.md](docs/spec-v0.6.md).
+> Status: v0.7.0: Settings > Logs shows the errors Ftube ran into, to copy, share or clear, and they stay on your device. See [docs/spec.md](docs/spec.md), [docs/spec-v0.2.md](docs/spec-v0.2.md), [docs/spec-v0.3.md](docs/spec-v0.3.md), [docs/spec-v0.4.md](docs/spec-v0.4.md), [docs/spec-v0.4-share.md](docs/spec-v0.4-share.md), [docs/spec-v0.5.md](docs/spec-v0.5.md) and [docs/spec-v0.6.md](docs/spec-v0.6.md).
 
 ## Install
 

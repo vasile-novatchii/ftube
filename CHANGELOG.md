@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2027-01-01
 
 ### Added
 - Settings > Logs shows the errors Ftube ran into, to copy, share or clear. They stay on your device.

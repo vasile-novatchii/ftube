@@ -126,6 +126,14 @@ docs/spec-v0.6.md DoD, on top of the checks above. Use the previous release (v0.
 - [ ] Settings > App version opens the changelog, newest first, offline too (DoD-62).
 - [ ] Settings > Supported formats lists the containers, qualities and audio formats, and its sites link opens yt-dlp's list (DoD-65).
 
+## v0.7 checks
+
+On desktop and on Android with the release APK:
+
+- [ ] After a failed fetch, Settings > Logs shows the error, and a link's query values are not in it.
+- [ ] Copy puts the log on the clipboard; Clear asks first and then shows "No errors logged."
+- [ ] Android: Share offers `ftube-export.log`. Desktop: the log file is shown in its folder.
+
 ## After the tag
 
 - [ ] The `Release` workflow is green, and the release notes start with the CHANGELOG section (DoD-64). Read the `Smoke download` step on each OS; it may only warn when YouTube blocks the runner.
