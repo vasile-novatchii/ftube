@@ -215,6 +215,7 @@ class SettingsViewModel extends _$SettingsViewModel {
       ytDlpUpdate: UpdateStatus.running,
       ytDlpUpdateError: null,
     );
+    final errors = ref.read(errorReporterProvider);
     try {
       final version = binaries != null
           ? await binaries.updateYtDlp()
@@ -226,7 +227,8 @@ class SettingsViewModel extends _$SettingsViewModel {
         ytDlpUpdate: UpdateStatus.done,
         ytDlpVersion: version ?? state.ytDlpVersion,
       );
-    } on Object catch (e) {
+    } on Object catch (e, st) {
+      errors.report(e, st, source: 'settings.updateYtDlp');
       if (!ref.mounted) return;
       state = state.copyWith(
         ytDlpUpdate: UpdateStatus.failed,
@@ -245,6 +247,7 @@ class SettingsViewModel extends _$SettingsViewModel {
       clearData: UpdateStatus.running,
       clearDataError: null,
     );
+    final errors = ref.read(errorReporterProvider);
     try {
       await ref
           .read(fileSystemServiceProvider)
@@ -255,7 +258,8 @@ class SettingsViewModel extends _$SettingsViewModel {
         await ref.read(libraryViewModelProvider.notifier).load();
       }
       if (ref.mounted) state = state.copyWith(clearData: UpdateStatus.done);
-    } on Object catch (e) {
+    } on Object catch (e, st) {
+      errors.report(e, st, source: 'settings.clearData');
       if (!ref.mounted) return;
       state = state.copyWith(clearData: UpdateStatus.failed, clearDataError: e);
     }

@@ -28,6 +28,7 @@ class SupportedFormatsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final errors = ref.watch(errorReporterProvider);
     final video = [
       for (final p in QualityPreset.values)
         if (!p.isAudioOnly && p != QualityPreset.custom) p,
@@ -96,7 +97,10 @@ class SupportedFormatsView extends ConsumerWidget {
                   ref
                       .read(fileSystemServiceProvider)
                       .openUrl(sitesUrl)
-                      .catchError((_) {}),
+                      .catchError(
+                        (Object e, StackTrace st) =>
+                            errors.report(e, st, source: 'formats.sites'),
+                      ),
                 ),
               ),
             ],

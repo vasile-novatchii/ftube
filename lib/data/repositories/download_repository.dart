@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../../domain/exceptions/ftube_exception.dart';
 import '../../domain/models/models.dart';
+import '../services/error_reporter.dart';
 import '../services/media_service.dart';
 
 /// Source of truth for the in-memory download queue (spec section 3, job
@@ -14,12 +15,16 @@ import '../services/media_service.dart';
 class DownloadRepository {
   DownloadRepository(
     this._media, {
+    this._errors,
     int maxConcurrent = 2,
     DateTime Function()? now,
   }) : _maxConcurrent = _clamp(maxConcurrent),
        _now = now ?? DateTime.now;
 
   final MediaService _media;
+
+  /// Told about every failed job.
+  final ErrorReporter? _errors;
   final DateTime Function() _now;
   int _maxConcurrent;
   var _seq = 0;
@@ -224,7 +229,7 @@ class DownloadRepository {
             final current = _running(id);
             if (current != null) _set(current.copyWith(progress: progress));
           },
-          onError: (Object e) => _end(
+          onError: (Object e, StackTrace st) => _end(
             id,
             e is Paused ? JobStatus.paused : JobStatus.failed,
             e is Cancelled || e is Paused
@@ -233,6 +238,8 @@ class DownloadRepository {
                 ? e
                 : Unexpected('$e'),
             cancelled: e is Cancelled,
+            cause: e,
+            stackTrace: st,
           ),
           onDone: () => last?.phase == JobPhase.finished
               ? _end(id, JobStatus.completed, null)
@@ -246,16 +253,27 @@ class DownloadRepository {
   }
 
   /// Records how a run ended, unless the job was cancelled, retried or
-  /// removed in the meantime, then frees the slot.
+  /// removed in the meantime, then frees the slot. [cause] is the original
+  /// of [error].
   void _end(
     String id,
     JobStatus status,
     FtubeException? error, {
     bool cancelled = false,
+    Object? cause,
+    StackTrace? stackTrace,
   }) {
     if (_runs.remove(id) == null) return;
     final current = _running(id);
     if (current != null) {
+      if (error != null) {
+        _errors?.report(
+          cause ?? error,
+          stackTrace,
+          source: 'download',
+          context: '${current.request.url} (${current.request.preset.name})',
+        );
+      }
       _set(
         cancelled
             ? current.copyWith(

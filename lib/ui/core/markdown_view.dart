@@ -22,8 +22,15 @@ class MarkdownView extends ConsumerWidget {
     onTapLink: (text, href, title) {
       final url = href == null ? null : Uri.tryParse(href);
       if (url == null || !url.isScheme('https')) return;
+      final errors = ref.read(errorReporterProvider);
       unawaited(
-        ref.read(fileSystemServiceProvider).openUrl(url).catchError((_) {}),
+        ref
+            .read(fileSystemServiceProvider)
+            .openUrl(url)
+            .catchError(
+              (Object e, StackTrace st) =>
+                  errors.report(e, st, source: 'markdown.link'),
+            ),
       );
     },
   );

@@ -52,6 +52,7 @@ class SetupViewModel extends _$SetupViewModel {
   Future<void> _check() async {
     final installer = ref.read(binaryInstallerProvider);
     if (installer == null) return;
+    final errors = ref.read(errorReporterProvider);
     try {
       // Future.sync keeps a synchronous throw from landing during build.
       final missing = await Future.sync(installer.missing);
@@ -61,7 +62,8 @@ class SetupViewModel extends _$SetupViewModel {
           : SetupState.needed(
               totalBytes: missing.fold(0, (sum, e) => sum + e.size),
             );
-    } on Object catch (e) {
+    } on Object catch (e, st) {
+      errors.report(e, st, source: 'setup.check');
       if (ref.mounted) state = SetupState.failed(e);
     }
   }
@@ -71,9 +73,11 @@ class SetupViewModel extends _$SetupViewModel {
     final installer = ref.read(binaryInstallerProvider);
     if (installer == null || _install != null) return;
     state = const SetupState.installing();
+    final errors = ref.read(errorReporterProvider);
     _install = installer.install().listen(
       (progress) => state = SetupState.installing(progress: progress),
-      onError: (Object e) {
+      onError: (Object e, StackTrace st) {
+        errors.report(e, st, source: 'setup.install');
         _install = null;
         state = SetupState.failed(e);
       },

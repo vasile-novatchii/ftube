@@ -15,7 +15,9 @@ import 'package:ftube/data/services/app_update_service.dart';
 import 'package:ftube/data/services/binaries/binary_catalog.dart';
 import 'package:ftube/data/services/binaries/binary_installer.dart';
 import 'package:ftube/data/services/binary_service.dart';
+import 'package:ftube/data/services/error_reporter.dart';
 import 'package:ftube/data/services/file_system_service.dart';
+import 'package:ftube/data/services/log_service.dart';
 import 'package:ftube/data/services/prefs_service.dart';
 import 'package:ftube/domain/exceptions/ftube_exception.dart';
 import 'package:ftube/domain/models/models.dart';
@@ -39,6 +41,41 @@ class MockFileSystemService extends Mock implements FileSystemService {}
 class MockYtDlpBridge extends Mock implements YtDlpBridge {}
 
 class MockAppUpdateService extends Mock implements AppUpdateService {}
+
+/// Keeps the log in memory instead of a file.
+class MemoryLog implements LogService {
+  final written = <String>[];
+
+  /// Thrown by everything but [write] when set.
+  Object? error;
+
+  @override
+  Directory get dir => Directory('/support/logs');
+
+  @override
+  int get maxBytes => 1024;
+
+  @override
+  File get current => File('/support/logs/ftube.log');
+
+  @override
+  Future<void> write(String entry) async => written.add(entry);
+
+  @override
+  Future<List<String>> entries() async => _orThrow([...written]);
+
+  @override
+  Future<File> export() async =>
+      _orThrow(File('/support/logs/ftube-export.log'));
+
+  @override
+  Future<void> clear() async {
+    _orThrow(null);
+    written.clear();
+  }
+
+  T _orThrow<T>(T value) => error == null ? value : throw error!;
+}
 
 /// Prefs backed by an in-memory map.
 Future<PrefsService> testPrefs([Map<String, Object> values = const {}]) {
@@ -107,6 +144,9 @@ class TestEnv {
   final media = FakeMediaService();
   final files = MockFileSystemService();
 
+  /// Every error the app reported.
+  final log = MemoryLog();
+
   /// GitHub releases; offline by default, so no test reaches the network.
   final updates = MockAppUpdateService();
 
@@ -133,6 +173,8 @@ class TestEnv {
     appDirsProvider.overrideWithValue(
       AppDirs(support: Directory('/support'), temp: Directory('/tmp/ftube')),
     ),
+    logServiceProvider.overrideWithValue(log),
+    errorReporterProvider.overrideWithValue(ErrorReporter(log)),
     binaryServiceProvider.overrideWithValue(
       platform.isDesktop ? binaries : null,
     ),

@@ -7,6 +7,7 @@ import '../../../domain/models/quality_preset.dart';
 import '../../changelog/widgets/changelog_view.dart';
 import '../../core/l10n.dart';
 import '../../formats/widgets/supported_formats_view.dart';
+import '../../logs/widgets/logs_view.dart';
 import '../../update/widgets/update_widgets.dart';
 import '../view_model/settings_view_model.dart';
 
@@ -232,6 +233,13 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
             onTap: () => ChangelogView.open(context),
           ),
           const UpdateCheckTile(),
+          ListTile(
+            key: const Key('settings.logs'),
+            title: Text(l10n.logsTitle),
+            subtitle: Text(l10n.logsHint),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => LogsView.open(context),
+          ),
           ListTile(
             title: Text(l10n.settingsLicense),
             subtitle: Text(l10n.licenseGpl),

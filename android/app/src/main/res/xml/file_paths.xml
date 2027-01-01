@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Files MainActivity may open or share: anything on shared storage,
-     which covers Download/Ftube (docs/spec.md D-13). -->
+     which covers Download/Ftube (docs/spec.md D-13), and the app's own
+     logs (LogService in lib/data/services/). -->
 <paths>
     <external-path name="external" path="." />
+    <files-path name="logs" path="logs/" />
 </paths>

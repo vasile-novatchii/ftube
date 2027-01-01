@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -41,8 +40,8 @@ class AppUpdateViewModel extends _$AppUpdateViewModel {
     final result = await repo.check();
     if (!ref.mounted) return;
     switch (result) {
-      case CheckFailed(:final reason):
-        debugPrint('Update check failed: $reason');
+      case CheckFailed(:final error, :final stackTrace):
+        _report(error, stackTrace);
       case UpdateAvailable(:final release) when repo.skipped != release.version:
         state = state.copyWith(banner: release);
         await _notify(release);
@@ -59,8 +58,8 @@ class AppUpdateViewModel extends _$AppUpdateViewModel {
         .read(appUpdateRepositoryProvider)
         .check(force: true);
     if (!ref.mounted) return;
-    if (result case CheckFailed(:final reason)) {
-      debugPrint('Update check failed: $reason');
+    if (result case CheckFailed(:final error, :final stackTrace)) {
+      _report(error, stackTrace);
     }
     state = state.copyWith(checking: false, manual: result);
   }
@@ -81,11 +80,17 @@ class AppUpdateViewModel extends _$AppUpdateViewModel {
     try {
       await ref.read(fileSystemServiceProvider).openUrl(release.pageUrl);
       return true;
-    } on Object catch (e) {
-      debugPrint('Opening ${release.pageUrl} failed: $e');
+    } on Object catch (e, st) {
+      ref
+          .read(errorReporterProvider)
+          .report(e, st, source: 'update.open', context: '${release.pageUrl}');
       return false;
     }
   }
+
+  void _report(Object error, StackTrace stackTrace) => ref
+      .read(errorReporterProvider)
+      .report(error, stackTrace, source: 'update.check');
 
   Future<void> _notify(AppRelease release) async {
     final notifier = ref.read(androidUpdateNoticeProvider);

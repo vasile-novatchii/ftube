@@ -29,7 +29,9 @@ import '../data/services/binaries/binary_catalog.dart';
 import '../data/services/binaries/binary_installer.dart';
 import '../data/services/binary_service.dart';
 import '../data/services/desktop/desktop_media_service.dart';
+import '../data/services/error_reporter.dart';
 import '../data/services/file_system_service.dart';
+import '../data/services/log_service.dart';
 import '../data/services/media_service.dart';
 import '../data/services/prefs_service.dart';
 import '../data/services/process_runner.dart';
@@ -63,6 +65,8 @@ final class AppDirs {
 
   /// Parent of the per-job temp folders.
   final Directory temp;
+
+  Directory get logs => Directory(p.join(support.path, 'logs'));
 }
 
 /// Name of the folder created inside the user's Downloads (D-9).
@@ -85,6 +89,16 @@ AppDirs appDirs(Ref ref) =>
 @Riverpod(keepAlive: true)
 BinaryCatalog binaryCatalog(Ref ref) =>
     throw UnimplementedError('binaryCatalogProvider must be overridden');
+
+/// Overridden in `main`, which logs before any provider exists.
+@Riverpod(keepAlive: true)
+LogService logService(Ref ref) => LogService(ref.watch(appDirsProvider).logs);
+
+/// Where every layer reports errors. Overridden in `main`, like
+/// [logService].
+@Riverpod(keepAlive: true)
+ErrorReporter errorReporter(Ref ref) =>
+    ErrorReporter(ref.watch(logServiceProvider));
 
 @Riverpod(keepAlive: true)
 SettingsRepository settingsRepository(Ref ref) {
@@ -175,13 +189,15 @@ MediaService mediaService(Ref ref) {
 @Riverpod(keepAlive: true)
 Future<String?> defaultDownloadDir(Ref ref) async {
   final storage = ref.watch(storagePermissionServiceProvider);
+  final errors = ref.watch(errorReporterProvider);
   try {
     if (storage != null) return (await storage.downloadsDir()).path;
     final downloads = await getDownloadsDirectory();
     return downloads == null
         ? null
         : p.join(downloads.path, downloadsFolderName);
-  } on Object {
+  } on Object catch (e, st) {
+    errors.report(e, st, source: 'downloads folder');
     return null;
   }
 }
@@ -212,6 +228,7 @@ FileSystemService fileSystemService(Ref ref) {
 DownloadRepository downloadRepository(Ref ref) {
   final repo = DownloadRepository(
     ref.watch(mediaServiceProvider),
+    errors: ref.watch(errorReporterProvider),
     maxConcurrent: ref.read(currentSettingsProvider).concurrentDownloads,
   );
   ref

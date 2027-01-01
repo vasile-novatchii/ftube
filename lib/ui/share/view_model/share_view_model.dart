@@ -223,12 +223,14 @@ class ShareViewModel extends _$ShareViewModel {
     final info = state.shown;
     if (info == null || !state.canDownload) return;
     state = state.copyWith(queuing: true);
+    final errors = ref.read(errorReporterProvider);
     try {
       await ref.read(downloadStarterProvider).start(info, state.preset);
     } on StorageBlocked {
       if (ref.mounted) state = state.copyWith(queuing: false, noAccess: true);
       return;
-    } on Object catch (e) {
+    } on Object catch (e, st) {
+      errors.report(e, st, source: 'share.download', context: info.url);
       if (ref.mounted) state = state.copyWith(queuing: false, error: e);
       return;
     }
@@ -236,6 +238,8 @@ class ShareViewModel extends _$ShareViewModel {
   }
 
   Future<void> _load(int seq, String url) async {
+    if (!ref.mounted) return;
+    final errors = ref.read(errorReporterProvider);
     try {
       final storage = ref.read(storagePermissionServiceProvider);
       if (storage != null && await storage.status() != StorageAccess.granted) {
@@ -260,7 +264,8 @@ class ShareViewModel extends _$ShareViewModel {
         noAccess: false,
       );
       state = loaded.copyWith(preset: loaded._supported(loaded.preset));
-    } on Object catch (e) {
+    } on Object catch (e, st) {
+      errors.report(e, st, source: 'share.fetch', context: url);
       if (!ref.mounted || seq != _seq) return;
       state = state.copyWith(fetching: false, error: e);
     }

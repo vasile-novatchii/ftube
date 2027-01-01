@@ -227,6 +227,7 @@ class HomeViewModel extends _$HomeViewModel {
     final url = state.url.trim();
     if (url.isEmpty) return;
     final seq = ++_fetchSeq;
+    final errors = ref.read(errorReporterProvider);
     if (!isWebUrl(url)) {
       state = state.copyWith(
         fetching: false,
@@ -256,7 +257,8 @@ class HomeViewModel extends _$HomeViewModel {
         selected: state.selectableEntries,
         listOpen: info is PlaylistInfo && info.entries.any((e) => e.isList),
       );
-    } on Object catch (e) {
+    } on Object catch (e, st) {
+      errors.report(e, st, source: 'home.fetch', context: url);
       if (!ref.mounted || seq != _fetchSeq) return;
       state = state.copyWith(fetching: false, error: e);
     }
@@ -396,13 +398,15 @@ class HomeViewModel extends _$HomeViewModel {
   }
 
   Future<T?> _start<T>(Future<T> Function() start) async {
+    final errors = ref.read(errorReporterProvider);
     try {
       final result = await start();
       if (ref.mounted) state = state.copyWith(error: null);
       return result;
     } on StorageBlocked {
       if (ref.mounted) state = state.copyWith(storageBlocked: true);
-    } on NoDownloadFolder catch (e) {
+    } on NoDownloadFolder catch (e, st) {
+      errors.report(e, st, source: 'home.download');
       if (ref.mounted) state = state.copyWith(error: e);
     }
     return null;

@@ -43,7 +43,8 @@ final class UpdateAvailable extends UpdateCheck {
 
 /// Offline, rate-limited or an unexpected reply (DoD-58).
 final class CheckFailed extends UpdateCheck {
-  const CheckFailed(this.reason);
+  const CheckFailed(this.error, this.stackTrace);
 
-  final String reason;
+  final Object error;
+  final StackTrace stackTrace;
 }

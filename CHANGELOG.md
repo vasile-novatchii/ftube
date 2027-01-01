@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Settings > Logs shows the errors Ftube ran into, to copy, share or clear. They stay on your device.
+
 ### Fixed
 - The 1080p, 720p, 480p and 360p qualities work on sites that don't report the video height.
 - Clear app data is off while a download is paused, so it no longer deletes the part already downloaded.

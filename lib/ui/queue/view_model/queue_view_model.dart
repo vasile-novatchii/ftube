@@ -71,10 +71,12 @@ class QueueViewModel extends _$QueueViewModel {
   Future<Object?> open(DownloadJob job) async {
     final path = job.outputPath;
     if (path == null || !state.canOpen) return null;
+    final errors = ref.read(errorReporterProvider);
     try {
       await ref.read(fileSystemServiceProvider).open(path);
       return null;
-    } on Object catch (e) {
+    } on Object catch (e, st) {
+      errors.report(e, st, source: 'queue.open', context: path);
       return e;
     }
   }

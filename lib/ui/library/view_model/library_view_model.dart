@@ -7,6 +7,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../config/providers.dart';
 import '../../../data/repositories/library_repository.dart';
 import '../../../data/services/android/storage_permission_service.dart';
+import '../../../data/services/error_reporter.dart';
 import '../../../domain/exceptions/ftube_exception.dart';
 import '../../../domain/models/models.dart';
 import '../../home/view_model/home_view_model.dart' show NoDownloadFolder;
@@ -137,9 +138,13 @@ class LibraryViewModel extends _$LibraryViewModel {
 
   LibraryRepository get _repo => ref.read(libraryRepositoryProvider);
 
+  /// Kept, so a failure after dispose is still reported.
+  late ErrorReporter _errors;
+
   @override
   LibraryState build() {
     final repo = ref.watch(libraryRepositoryProvider);
+    final errors = _errors = ref.watch(errorReporterProvider);
     final downloads = ref.watch(downloadRepositoryProvider);
     _completed = _completedIds(downloads.jobs);
     var listed = false;
@@ -162,7 +167,9 @@ class LibraryViewModel extends _$LibraryViewModel {
       ..onDispose(() {
         unawaited(sub.cancel());
         _deleteTimer?.cancel();
-        if (_toDelete.isNotEmpty) unawaited(_deleteQuietly(repo, _toDelete));
+        if (_toDelete.isNotEmpty) {
+          unawaited(_deleteQuietly(repo, _toDelete, errors));
+        }
         for (final (jobId, s) in _conversions.values) {
           unawaited(s.cancel());
           unawaited(repo.cancelConversion(jobId));
@@ -193,7 +200,8 @@ class LibraryViewModel extends _$LibraryViewModel {
         error: null,
         selected: state.selected.intersection(paths),
       );
-    } on Object catch (e) {
+    } on Object catch (e, st) {
+      _errors.report(e, st, source: 'library.load');
       if (!ref.mounted || seq != _loadSeq) return;
       state = state.copyWith(
         items: const [],
@@ -269,7 +277,8 @@ class LibraryViewModel extends _$LibraryViewModel {
         },
       );
       return null;
-    } on Object catch (e) {
+    } on Object catch (e, st) {
+      _errors.report(e, st, source: 'library.rename', context: item.path);
       return e;
     }
   }
@@ -291,6 +300,18 @@ class LibraryViewModel extends _$LibraryViewModel {
       if (output != null) unawaited(load());
     }
 
+    void fail(Object e, [StackTrace? st]) {
+      // Already stopped by the user.
+      if (!_conversions.containsKey(path)) return;
+      _errors.report(
+        e,
+        st,
+        source: 'library.convert',
+        context: '$path to ${target.extension}',
+      );
+      end(e is Cancelled ? null : LibraryFailed(e));
+    }
+
     // Cancelled in cancelConversion and on dispose.
     // ignore: cancel_subscriptions
     final sub = _repo
@@ -305,14 +326,10 @@ class LibraryViewModel extends _$LibraryViewModel {
               converting: {...state.converting, path: progress.fraction},
             );
           },
-          onError: (Object e) => end(e is Cancelled ? null : LibraryFailed(e)),
-          onDone: () => end(
-            output == null
-                ? const LibraryFailed(
-                    Unexpected('conversion ended without a result'),
-                  )
-                : LibraryConverted(p.basename(output!)),
-          ),
+          onError: (Object e, StackTrace st) => fail(e, st),
+          onDone: () => output == null
+              ? fail(const Unexpected('conversion ended without a result'))
+              : end(LibraryConverted(p.basename(output!))),
           cancelOnError: true,
         );
     _conversions[path] = (jobId, sub);
@@ -332,13 +349,13 @@ class LibraryViewModel extends _$LibraryViewModel {
   }
 
   Future<void> open(LibraryItem item) =>
-      _run(() => _repo.open(item), when: state.canOpen);
+      _run('open', () => _repo.open(item), when: state.canOpen);
 
   Future<void> reveal(LibraryItem item) =>
-      _run(() => _repo.reveal(item), when: state.canReveal);
+      _run('reveal', () => _repo.reveal(item), when: state.canReveal);
 
   Future<void> share(LibraryItem item) =>
-      _run(() => _repo.share(item), when: state.canShare);
+      _run('share', () => _repo.share(item), when: state.canShare);
 
   /// Android: asks for storage access, or opens the app settings when
   /// Android will not ask again, then lists the folder.
@@ -354,13 +371,15 @@ class LibraryViewModel extends _$LibraryViewModel {
   }
 
   Future<void> _run(
+    String name,
     Future<void> Function() action, {
     required bool when,
   }) async {
     if (!when) return;
     try {
       await action();
-    } on Object catch (e) {
+    } on Object catch (e, st) {
+      _errors.report(e, st, source: 'library.$name');
       if (ref.mounted) state = state.copyWith(notice: LibraryFailed(e));
     }
   }
@@ -374,7 +393,8 @@ class LibraryViewModel extends _$LibraryViewModel {
     Object? error;
     try {
       await _repo.delete(items);
-    } on Object catch (e) {
+    } on Object catch (e, st) {
+      _errors.report(e, st, source: 'library.delete');
       error = e;
     }
     if (!ref.mounted) return;
@@ -389,11 +409,13 @@ class LibraryViewModel extends _$LibraryViewModel {
   static Future<void> _deleteQuietly(
     LibraryRepository repo,
     List<LibraryItem> items,
+    ErrorReporter errors,
   ) async {
     try {
       await repo.delete(items);
-    } on Object {
-      // Disposed; nobody is left to tell.
+    } on Object catch (e, st) {
+      // Disposed; nobody is left to tell but the log.
+      errors.report(e, st, source: 'library.delete');
     }
   }
 

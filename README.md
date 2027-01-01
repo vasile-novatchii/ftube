@@ -64,7 +64,7 @@ Ftube has no accounts, ads, analytics or tracking. It connects only to:
 - **The sites you download from**, through yt-dlp, including the video thumbnails they serve.
 - **GitHub**, to check for a new Ftube version (once a day, or when you tap Check for updates), to download yt-dlp, FFmpeg, FFprobe and Deno on first launch on desktop, and to update yt-dlp.
 
-Nothing about you or your downloads is sent to the developer. Your settings, downloads and library stay on your device. Links open in your own browser.
+Nothing about you or your downloads is sent to the developer. Your settings, downloads and library stay on your device. So do the error logs in Settings > Logs, unless you copy or share them yourself. Links open in your own browser.
 
 Ftube is provided under the GPL-3.0 without warranty (sections 15 and 16 of the [license](LICENSE)). You are responsible for downloading only what you have the right to.
 

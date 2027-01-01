@@ -7,6 +7,9 @@ import 'download_repository.dart';
 /// The download folder could not be resolved, so nothing can be saved.
 class NoDownloadFolder implements Exception {
   const NoDownloadFolder();
+
+  @override
+  String toString() => 'NoDownloadFolder';
 }
 
 /// Android: storage access is missing, so nothing can be saved.

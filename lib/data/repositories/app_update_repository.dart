@@ -33,14 +33,14 @@ class AppUpdateRepository {
     final String current;
     try {
       current = await _currentVersion();
-    } on Object catch (e) {
-      return CheckFailed('app version: $e');
+    } on Object catch (e, st) {
+      return CheckFailed(e, st);
     }
     final AppRelease release;
     try {
       release = await _service.latestRelease();
-    } on FtubeException catch (e) {
-      return CheckFailed('$e');
+    } on FtubeException catch (e, st) {
+      return CheckFailed(e, st);
     }
     await _prefs.setInt(lastCheckKey, _now().millisecondsSinceEpoch);
     return isNewer(release.version, current)
