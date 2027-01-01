@@ -185,6 +185,7 @@ class AndroidMediaService implements MediaService {
     _checkUrl(req.url.trim());
     await _storage?.ensureGranted();
     await _ensureReady();
+    job.usesYtDlp = true;
     _checkCancelled(job);
 
     final temp = Directory(p.join(tempRoot.path, req.jobId));
@@ -230,6 +231,7 @@ class AndroidMediaService implements MediaService {
         YtDlpArgs.androidDownload(req, tempDir: temp.path),
         onLine,
       );
+      job.usesYtDlp = false;
       _checkCancelled(job);
       if (r.exitCode != 0) throw YtDlpOutput.mapError(r.exitCode, r.stderr);
 
@@ -333,7 +335,15 @@ class AndroidMediaService implements MediaService {
 
   /// Updates yt-dlp once per launch before its first use (D-36). A failed
   /// update keeps the installed version and is tried again next time.
-  Future<void> _ensureReady() => _ready ??= _update();
+  ///
+  /// A retry never replaces the files a running download reads. It is put
+  /// off to a later call instead of waiting, so a long download doesn't hold
+  /// up other downloads and info runs.
+  Future<void> _ensureReady() {
+    if (_ready case final ready?) return ready;
+    if (_jobs.values.any((j) => j.usesYtDlp)) return Future.value();
+    return _ready = _update();
+  }
 
   Future<void> _update() async {
     await Future.wait(_infoRuns.toList());
@@ -503,6 +513,10 @@ class _Job {
 
   /// yt-dlp is running for this job.
   bool ytDlpRunning = false;
+
+  /// A download that is past the update check and not done with yt-dlp, so
+  /// yt-dlp must not be replaced. Info runs are tracked in `_infoRuns`.
+  bool usesYtDlp = false;
 
   /// The ffmpeg session in progress, if any.
   FfmpegTask? ffmpeg;

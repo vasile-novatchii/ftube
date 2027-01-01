@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- The 1080p, 720p, 480p and 360p qualities work on sites that don't report the video height.
+- Clear app data is off while a download is paused, so it no longer deletes the part already downloaded.
+- yt-dlp is no longer updated while a download is using it.
+
 ## 0.6.0 - 2026-11-11
 
 ### Added

@@ -115,7 +115,8 @@ sequenceDiagram
 - D-35: The mux container follows yt-dlp's rule. A video `mp4` with `m4a`/`mp4` audio stays `mp4`, a `webm` video with `webm` audio stays `webm`, and anything else is `mkv`. The output is named by D-39.
 - D-36: yt-dlp is updated once per app launch, before the first info or download call.
   - The yt-dlp in the 0.18.1 AAR (2025.11.12) already gets 403 from YouTube.
-  - If the update fails (offline, GitHub rate limit) the installed version is used.
+  - If the update fails (offline, GitHub rate limit) the installed version is used, and a later call tries again. The retry is skipped while a download runs yt-dlp, since an update replaces the files it reads.
+  - The Update button in Settings is disabled while a download is queued or running, on every platform.
   - Settings shows the yt-dlp version and the Update button on Android too, reusing D-19's `toolVersionsProvider`.
   - The updated binary lives in `noBackupFilesDir`, which "Clear app data" (D-26) doesn't touch.
 - D-37: A yt-dlp run that prints no line for 60s is cancelled and fails with `Network`.

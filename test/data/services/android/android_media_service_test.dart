@@ -161,6 +161,49 @@ void main() {
       await service.fetchInfo(url);
       expect(ytDlp.updateCalls, 2);
     });
+
+    test('a failed update is not retried while yt-dlp downloads', () async {
+      ytDlp
+        ..updateError = const Network('offline')
+        ..hold = Completer<void>();
+      final started = Completer<void>();
+      final first = service
+          .download(request(QualityPreset.best))
+          .listen((_) => started.isCompleted ? null : started.complete())
+          .asFuture<void>();
+      await started.future;
+      expect(ytDlp.updateCalls, 1);
+
+      // Neither another download nor an info run updates or waits.
+      ytDlp.updateError = null;
+      final second = service
+          .download(request(QualityPreset.best, jobId: 'j2'))
+          .drain<void>();
+      await service.fetchInfo(url);
+      await pumpUntil(() => ytDlp.runs.length == 3);
+      expect(ytDlp.updateCalls, 1);
+
+      ytDlp.hold!.complete();
+      await Future.wait([first, second]);
+      await service.fetchInfo(url);
+      await pumpEventQueue();
+      expect(ytDlp.updateCalls, 2);
+    });
+
+    test('a download that only runs ffmpeg does not block the retry', () async {
+      ytDlp.updateError = const Network('offline');
+      ffmpeg.hold = Completer<void>();
+      final download = service
+          .download(request(QualityPreset.best))
+          .drain<void>();
+      await pumpUntil(() => ffmpeg.calls.isNotEmpty);
+      ytDlp.updateError = null;
+      await service.fetchInfo(url);
+      await pumpEventQueue();
+      expect(ytDlp.updateCalls, 2);
+      ffmpeg.hold!.complete();
+      await download;
+    });
   });
 
   group('download', () {
@@ -194,7 +237,7 @@ void main() {
       final args = ytDlp.runs.single;
       expect(
         args,
-        containsAllInOrder(['-f', 'bv*[height<=1080]+ba/b[height<=1080]']),
+        containsAllInOrder(['-f', 'bv*[height<=?1080]+ba/b[height<=?1080]']),
       );
       expect(args, isNot(contains('-x')));
       final mux = ffmpeg.calls.single;

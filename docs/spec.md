@@ -212,7 +212,7 @@ classDiagram
 ```
 
 - Failures are typed `FtubeException` subclasses: `InvalidUrl`, `Unsupported`, `Network`, `BinaryMissing`, `ProcessFailed(exitCode, stderrTail)`, `ChecksumMismatch`, `StoragePermission`, `Cancelled`, `InvalidFileName`, `FileExists`, `FileError` and `Unexpected` (any other error). ViewModels map each to a localized message.
-- Desktop format selection: `best` = `bv*+ba/b`, `p1080` = `bv*[height<=1080]+ba/b[height<=1080]`, and so on for the other heights. `custom` uses the chosen `formatId`.
+- Desktop format selection: `best` = `bv*+ba/b`, `p1080` = `bv*[height<=?1080]+ba/b[height<=?1080]`, and so on for the other heights. The `?` keeps formats whose height the site doesn't report. `custom` uses the chosen `formatId`.
 - Android format selection: the best video-only stream at or below the preset height, plus the best audio-only stream in a compatible container (mp4+m4a or webm+webm), muxed with `-c copy`.
 
 ## 3. Main flows

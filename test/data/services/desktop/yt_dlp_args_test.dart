@@ -10,21 +10,21 @@ void main() {
       expect(YtDlpArgs.formatSelector(QualityPreset.best), 'bv*+ba/b');
       expect(
         YtDlpArgs.formatSelector(QualityPreset.p1080),
-        'bv*[height<=1080]+ba/b[height<=1080]',
+        'bv*[height<=?1080]+ba/b[height<=?1080]',
       );
       expect(
         YtDlpArgs.formatSelector(QualityPreset.p720),
-        'bv*[height<=720]+ba/b[height<=720]',
+        'bv*[height<=?720]+ba/b[height<=?720]',
       );
       expect(
         YtDlpArgs.formatSelector(QualityPreset.p480),
-        'bv*[height<=480]+ba/b[height<=480]',
+        'bv*[height<=?480]+ba/b[height<=?480]',
       );
       expect(YtDlpArgs.formatSelector(QualityPreset.audioMp3), 'ba/b');
       expect(YtDlpArgs.formatSelector(QualityPreset.audioOgg), 'ba/b');
       expect(
         YtDlpArgs.formatSelector(QualityPreset.p360),
-        'bv*[height<=360]+ba/b[height<=360]',
+        'bv*[height<=?360]+ba/b[height<=?360]',
       );
       expect(
         YtDlpArgs.formatSelector(QualityPreset.audioM4a),
@@ -112,7 +112,7 @@ void main() {
         tempDir: '/tmp/j1',
       );
       String after(String flag) => args[args.indexOf(flag) + 1];
-      expect(after('-f'), 'bv*[height<=720]+ba/b[height<=720]');
+      expect(after('-f'), 'bv*[height<=?720]+ba/b[height<=?720]');
       expect(after('-o'), 'media.%(ext)s');
       expect(after('-P'), '/tmp/j1');
       expect(args.where((a) => a == '-P'), hasLength(1));

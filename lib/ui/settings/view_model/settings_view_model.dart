@@ -38,8 +38,12 @@ abstract class SettingsState with _$SettingsState {
     StorageAccess? storageAccess,
 
     /// Whether a download is queued or running; app data can't be cleared
-    /// then.
+    /// and yt-dlp can't be updated then.
     @Default(false) bool downloading,
+
+    /// Whether a download is paused; clearing app data would delete its
+    /// partial files.
+    @Default(false) bool hasPaused,
     @Default(UpdateStatus.idle) UpdateStatus clearData,
     Object? clearDataError,
   }) = _SettingsState;
@@ -52,7 +56,12 @@ abstract class SettingsState with _$SettingsState {
 
   bool get usesDefaultDir => settings.downloadDir == null;
 
-  bool get canClearData => !downloading && clearData != UpdateStatus.running;
+  bool get canClearData =>
+      !downloading && !hasPaused && clearData != UpdateStatus.running;
+
+  /// An update replaces the files a running yt-dlp reads.
+  bool get canUpdateYtDlp =>
+      !downloading && ytDlpUpdate != UpdateStatus.running;
 
   /// Android stores files through plain paths in the public Downloads
   /// folder (D-13), and its folder picker returns content URIs instead.
@@ -115,7 +124,10 @@ class SettingsViewModel extends _$SettingsViewModel {
     );
     final downloads = ref.read(downloadRepositoryProvider);
     final sub = downloads.changes.listen(
-      (_) => state = state.copyWith(downloading: downloads.activeCount > 0),
+      (_) => state = state.copyWith(
+        downloading: downloads.activeCount > 0,
+        hasPaused: downloads.hasPaused,
+      ),
     );
     ref.onDispose(sub.cancel);
     unawaited(_load());
@@ -123,6 +135,7 @@ class SettingsViewModel extends _$SettingsViewModel {
       settings: ref.read(currentSettingsProvider),
       isDesktop: ref.read(appPlatformProvider).isDesktop,
       downloading: downloads.activeCount > 0,
+      hasPaused: downloads.hasPaused,
     );
   }
 
@@ -191,13 +204,13 @@ class SettingsViewModel extends _$SettingsViewModel {
       _repo.update((s) => s.copyWith(downloadDir: null));
 
   /// Runs `yt-dlp -U` on desktop, or the youtubedl-android update on
-  /// Android (spec-v0.3 D-36). [SettingsState.ytDlpUpdate] reports the
-  /// outcome.
+  /// Android (spec-v0.3 D-36). Not allowed while a download is queued or
+  /// running. [SettingsState.ytDlpUpdate] reports the outcome.
   Future<void> updateYtDlp() async {
     final binaries = ref.read(binaryServiceProvider);
     final bridge = ref.read(ytDlpBridgeProvider);
     if (binaries == null && bridge == null) return;
-    if (state.ytDlpUpdate == UpdateStatus.running) return;
+    if (!state.canUpdateYtDlp) return;
     state = state.copyWith(
       ytDlpUpdate: UpdateStatus.running,
       ytDlpUpdateError: null,
@@ -224,8 +237,8 @@ class SettingsViewModel extends _$SettingsViewModel {
 
   /// Empties the cache and removes every library item for good, keeping
   /// the files, the settings and the desktop tools (D-26). Not allowed
-  /// while a download is running. [SettingsState.clearData] reports the
-  /// outcome.
+  /// while a download is queued, running or paused.
+  /// [SettingsState.clearData] reports the outcome.
   Future<void> clearAppData() async {
     if (!state.canClearData) return;
     state = state.copyWith(

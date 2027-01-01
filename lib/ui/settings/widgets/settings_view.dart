@@ -187,7 +187,12 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
           _Header(l10n.settingsTools),
           _ControlTile(
             title: Text(l10n.settingsYtDlpVersion),
-            subtitle: Text(_version(l10n, state, state.ytDlpVersion)),
+            subtitle: Text(
+              [
+                _version(l10n, state, state.ytDlpVersion),
+                if (state.downloading) l10n.settingsUpdateYtDlpBusy,
+              ].join('\n'),
+            ),
             control: state.ytDlpUpdate == UpdateStatus.running
                 ? const SizedBox.square(
                     dimension: 24,
@@ -195,7 +200,7 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
                   )
                 : OutlinedButton(
                     key: const Key('settings.updateYtDlp'),
-                    onPressed: vm.updateYtDlp,
+                    onPressed: state.canUpdateYtDlp ? vm.updateYtDlp : null,
                     child: Text(l10n.settingsUpdateYtDlp),
                   ),
           ),
@@ -212,6 +217,8 @@ class _SettingsViewState extends ConsumerState<SettingsView> {
             subtitle: Text(
               state.downloading
                   ? l10n.settingsClearDataBusy
+                  : state.hasPaused
+                  ? l10n.settingsClearDataPaused
                   : l10n.settingsClearDataHint,
             ),
             onTap: () => _confirmClearData(vm),

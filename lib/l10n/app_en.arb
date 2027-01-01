@@ -64,6 +64,7 @@
   "versionUnknown": "Not installed",
   "versionLoading": "Checking...",
   "settingsUpdateYtDlp": "Update yt-dlp",
+  "settingsUpdateYtDlpBusy": "Updates are not available while a download is running.",
   "ytDlpUpdated": "yt-dlp is up to date ({version}).",
   "@ytDlpUpdated": {
     "placeholders": {
@@ -77,6 +78,7 @@
   "settingsClearData": "Clear app data",
   "settingsClearDataHint": "Empties the cache and the library. Downloaded files and settings stay.",
   "settingsClearDataBusy": "Not available while a download is running.",
+  "settingsClearDataPaused": "Resume or cancel the paused downloads first.",
   "settingsClearDataTitle": "Clear app data?",
   "settingsClearDataBody": "The cache is emptied and every file is removed from the library for good. The files stay on your device, and your settings are kept.",
   "settingsClearDataConfirm": "Clear",

@@ -44,7 +44,8 @@ abstract final class YtDlpArgs {
     if (preset.isAudioOnly) return 'ba/b';
     final h = preset.maxHeight;
     if (h == null) return 'bv*+ba/b';
-    return 'bv*[height<=$h]+ba/b[height<=$h]';
+    // `?` keeps formats whose height the site doesn't report.
+    return 'bv*[height<=?$h]+ba/b[height<=?$h]';
   }
 
   /// Flags passed on every call, matching `ftube.sh`. `--encoding utf-8`

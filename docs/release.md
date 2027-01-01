@@ -61,7 +61,7 @@ Everywhere:
 
 - [ ] Settings opens twice in a row and the tool versions are checked once; updating yt-dlp checks again (DoD-11).
 - [ ] The link field shows the clear button only while it has text (DoD-15).
-- [ ] Clear app data during a download is disabled. After a download, it empties the library, the files stay on disk, settings stay, and the items don't come back after a restart or a refresh (DoD-16).
+- [ ] Clear app data is disabled during a download and while one is paused. After a download, it empties the library, the files stay on disk, settings stay, and the items don't come back after a restart or a refresh (DoD-16).
 - [ ] Switch to each of the six languages: nothing is left in English, and Arabic lays out right to left (DoD-18).
 - [ ] A native speaker has reviewed the RU, ES, DE and AR texts (R-15).
 

@@ -193,6 +193,27 @@ void main() {
       expect(state().ytDlpUpdateError, isA<ProcessFailed>());
     });
 
+    test('updateYtDlp is blocked while a download is active', () async {
+      when(() => env.binaries.updateYtDlp()).thenAnswer((_) async => '2.0');
+      final vm = await start();
+      final downloads = container.read(downloadRepositoryProvider);
+      final job = downloads.enqueue(
+        url: 'https://youtu.be/abc',
+        title: 'Song',
+        preset: QualityPreset.best,
+        outDir: Directory('/out'),
+      );
+      expect(state().canUpdateYtDlp, isFalse);
+      await vm.updateYtDlp();
+      expect(state().ytDlpUpdate, UpdateStatus.idle);
+      verifyNever(() => env.binaries.updateYtDlp());
+
+      await downloads.pause(job.id);
+      expect(state().canUpdateYtDlp, isTrue);
+      await vm.updateYtDlp();
+      expect(state().ytDlpUpdate, UpdateStatus.done);
+    });
+
     group('clearAppData', () {
       test(
         'empties the cache and the library, keeps files and settings',
@@ -237,6 +258,30 @@ void main() {
         await vm.clearAppData();
         expect(state().clearData, UpdateStatus.idle);
         verifyNever(() => env.files.emptyDir(any()));
+      });
+
+      test('is blocked while a download is paused', () async {
+        final vm = await start();
+        final downloads = container.read(downloadRepositoryProvider);
+        final job = downloads.enqueue(
+          url: 'https://youtu.be/abc',
+          title: 'Song',
+          preset: QualityPreset.best,
+          outDir: Directory('/out'),
+        );
+        await downloads.pause(job.id);
+        expect(state().downloading, isFalse);
+        expect(state().hasPaused, isTrue);
+        await vm.clearAppData();
+        expect(state().clearData, UpdateStatus.idle);
+        verifyNever(() => env.files.emptyDir(any()));
+
+        // Settings opened after the pause knows about it too.
+        container.invalidate(settingsViewModelProvider);
+        expect(state().canClearData, isFalse);
+
+        await downloads.cancel(job.id);
+        expect(state().canClearData, isTrue);
       });
 
       test('reports a failure', () async {

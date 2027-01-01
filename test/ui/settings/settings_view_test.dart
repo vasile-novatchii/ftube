@@ -103,6 +103,36 @@ void main() {
       );
     });
 
+    testWidgets('an active download disables the yt-dlp update, a paused one '
+        'only the clear', (tester) async {
+      await pump(tester);
+      final downloads = container.read(downloadRepositoryProvider);
+      final job = downloads.enqueue(
+        url: 'https://youtu.be/abc',
+        title: 'Song',
+        preset: QualityPreset.best,
+        outDir: Directory('/out'),
+      );
+      await tester.pumpAndSettle();
+      final update = find.byKey(const Key('settings.updateYtDlp'));
+      final busy = find.textContaining(
+        'Updates are not available while a download is running.',
+      );
+      expect(tester.widget<OutlinedButton>(update).enabled, isFalse);
+      expect(busy, findsOneWidget);
+
+      await downloads.pause(job.id);
+      await tester.pumpAndSettle();
+      expect(tester.widget<OutlinedButton>(update).enabled, isTrue);
+      expect(busy, findsNothing);
+      final clear = find.byKey(const Key('settings.clearData'));
+      expect(tester.widget<ListTile>(clear).enabled, isFalse);
+      expect(
+        find.text('Resume or cancel the paused downloads first.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a failed clear shows the error', (tester) async {
       when(() => env.files.emptyDir(any())).thenThrow(const FileError('busy'));
       await pump(tester);

@@ -41,6 +41,9 @@ class DownloadRepository {
   /// Queued and running jobs, for the queue badge.
   int get activeCount => _jobs.values.where((j) => j.status.isActive).length;
 
+  /// Whether a paused job waits with its partial files kept.
+  bool get hasPaused => _jobs.values.any((j) => j.status == JobStatus.paused);
+
   int get maxConcurrent => _maxConcurrent;
 
   /// Changes the limit (clamped to 1..3). Lowering it lets running jobs
