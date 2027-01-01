@@ -66,6 +66,21 @@ void main() {
     expect(log.written.single, contains('"https://y.com/watch?..."'));
   });
 
+  test('queries are dropped from links without a scheme too', () {
+    reporter().report(
+      const ProcessFailed(
+        1,
+        'ERROR: [generic] nothing?token=SECRET123: Unable to download webpage\n'
+        'retrying x.com/v?a.b=SECRET123&c=2',
+      ),
+      null,
+      source: 'a',
+    );
+    expect(log.written.single, isNot(contains('SECRET123')));
+    expect(log.written.single, contains('[generic] nothing?...: Unable to'));
+    expect(log.written.single, endsWith('retrying x.com/v?...'));
+  });
+
   test('the home folder is dropped, also in file URLs', () {
     reporter({'HOME': '/Users/ann'}).report(
       const FileError('/Users/ann/a.mp4 and /Users/anna/b.mp4'),

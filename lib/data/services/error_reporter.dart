@@ -96,12 +96,19 @@ class ErrorReporter {
   static final _credentials = RegExp(r'(https?://)[^/\s@]+@');
   static final _query = RegExp(r'''(https?://[^\s?#"'<>]+)[?#][^\s"'<>]*''');
 
+  /// A query in a link written without its scheme, as in yt-dlp's
+  /// `[generic] name?token=...:`. A closing colon is kept.
+  static final _bareQuery = RegExp(
+    r'''\?[\w.%\[\]-]+=[^\s"'<>]*?(?=:?(?:[\s"'<>]|$))''',
+  );
+
   /// Drops what may be private: link queries, which can hold tokens, link
   /// passwords, and the home folder, which holds the user name.
   String _redact(String text) {
     final links = text
         .replaceAllMapped(_credentials, (m) => m[1]!)
-        .replaceAllMapped(_query, (m) => '${m[1]}?...');
+        .replaceAllMapped(_query, (m) => '${m[1]}?...')
+        .replaceAll(_bareQuery, '?...');
     final homes = _homes;
     return homes == null ? links : links.replaceAll(homes, '~');
   }
